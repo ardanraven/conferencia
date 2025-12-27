@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEO Dashboard | 24info Review</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --primary: #fbbf24; /* Dourado */
+            --text: #f8fafc;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        header { text-align: center; margin-bottom: 50px; }
+        h1 { color: var(--primary); font-weight: 600; font-size: 2.5rem; margin-bottom: 10px; }
+        p { opacity: 0.7; }
+
+        /* Upload Area */
+        .upload-section {
+            background: var(--card);
+            border: 2px dashed #475569;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            transition: 0.3s;
+            cursor: pointer;
+            margin-bottom: 40px;
+        }
+        .upload-section:hover { border-color: var(--primary); background: #334155; }
+        #fileInput { display: none; }
+
+        /* SEO Table */
+        .table-container {
+            background: var(--card);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th { background: #334155; color: var(--primary); padding: 20px; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; }
+        td { padding: 20px; border-bottom: 1px solid #334155; vertical-align: top; }
+        
+        .product-name { font-weight: 600; color: #cbd5e1; max-width: 300px; }
+        .seo-box { position: relative; padding-bottom: 15px; }
+        .seo-text { font-size: 0.95rem; display: block; margin-bottom: 8px; }
+
+        /* Character Counter Bar */
+        .bar-container { height: 4px; background: #475569; border-radius: 2px; width: 100%; overflow: hidden; }
+        .bar { height: 100%; transition: 0.5s; }
+        .counter { font-size: 0.75rem; color: #94a3b8; margin-top: 5px; display: block; }
+
+        .btn {
+            background: var(--primary);
+            color: #000;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            display: inline-block;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>24info SEO Inspector</h1>
+        <p>Dashboard de conferência visual para aprovação de diretoria</p>
+    </header>
+
+    <div class="upload-section" onclick="document.getElementById('fileInput').click()">
+        <h3>📁 Clique aqui ou arraste a planilha atualizada</h3>
+        <p>Aceita formatos .xlsx e .csv</p>
+        <input type="file" id="fileInput" accept=".xlsx, .csv">
+    </div>
+
+    <div class="table-container" id="resultTable">
+        <table>
+            <thead>
+                <tr>
+                    <th width="30%">Produto</th>
+                    <th width="30%">Título SEO (Google)</th>
+                    <th width="40%">Descrição Meta</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+
+        reader.onload = function(evt) {
+            const bstr = evt.target.result;
+            const workbook = XLSX.read(bstr, { type: 'binary' });
+            const sheetName = workbook.SheetNames[0];
+            const data = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+
+            renderTable(data);
+        };
+
+        if (file.name.endsWith('.csv')) {
+            reader.readAsText(file);
+        } else {
+            reader.readAsBinaryString(file);
+        }
+    });
+
+    function renderTable(data) {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        document.getElementById('resultTable').style.display = 'table';
+
+        data.forEach(row => {
+            const tr = document.createElement('tr');
+            
+            // Dados (com fallback para diferentes nomes de colunas)
+            const nome = row['nome'] || 'N/A';
+            const title = row['seo-tag-title'] || 'Vazio';
+            const desc = row['seo-tag-description'] || row['seo-meta-description'] || 'Vazio';
+
+            // Cálculos de porcentagem das barras
+            const titlePct = Math.min((title.length / 70) * 100, 100);
+            const descPct = Math.min((desc.length / 160) * 100, 100);
+            const titleColor = title.length > 70 ? '#ef4444' : '#22c55e';
+            const descColor = desc.length > 160 ? '#ef4444' : '#22c55e';
+
+            tr.innerHTML = `
+                <td class="product-name">${nome}</td>
+                <td>
+                    <div class="seo-box">
+                        <span class="seo-text">${title}</span>
+                        <div class="bar-container">
+                            <div class="bar" style="width: ${titlePct}%; background: ${titleColor}"></div>
+                        </div>
+                        <span class="counter">${title.length} / 70 caracteres</span>
+                    </div>
+                </td>
+                <td>
+                    <div class="seo-box">
+                        <span class="seo-text">${desc}</span>
+                        <div class="bar-container">
+                            <div class="bar" style="width: ${descPct}%; background: ${descColor}"></div>
+                        </div>
+                        <span class="counter">${desc.length} / 160 caracteres</span>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+</script>
+
+</body>
+</html>
